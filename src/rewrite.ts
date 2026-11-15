@@ -38,8 +38,9 @@ const URL_REWRITES: readonly UrlRewrite[] = [
 	},
 	{
 		// reddit.com 403s plain fetches; Redlib serves the same paths as clean
-		// server-rendered HTML. old.reddit.com is kept as-is.
-		matches: (url) => url.hostname !== 'old.reddit.com' && /(^|\.)reddit\.com$/.test(url.hostname),
+		// server-rendered HTML. old.reddit.com and non-HTML suffixes are kept as-is.
+		matches: (url) =>
+			url.hostname !== 'old.reddit.com' && /(^|\.)reddit\.com$/.test(url.hostname) && !/\.(json|rss|xml)$/i.test(url.pathname),
 		rewrite: (url) => {
 			url.hostname = 'redlib.hbubli.cc';
 		},
