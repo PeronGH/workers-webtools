@@ -38,8 +38,8 @@ const URL_REWRITES: readonly UrlRewrite[] = [
 	},
 	{
 		// reddit.com 403s plain fetches; eddrit serves the same paths as clean
-		// server-rendered HTML.
-		matches: (url) => /(^|\.)reddit\.com$/.test(url.hostname),
+		// server-rendered HTML. old.reddit.com is kept as-is.
+		matches: (url) => url.hostname !== 'old.reddit.com' && /(^|\.)reddit\.com$/.test(url.hostname),
 		rewrite: (url) => {
 			url.hostname = 'eddrit.com';
 		},
