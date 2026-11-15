@@ -37,11 +37,11 @@ const URL_REWRITES: readonly UrlRewrite[] = [
 		fetchAs: 'curl',
 	},
 	{
-		// reddit.com 403s plain fetches; eddrit serves the same paths as clean
+		// reddit.com 403s plain fetches; Redlib serves the same paths as clean
 		// server-rendered HTML. old.reddit.com is kept as-is.
 		matches: (url) => url.hostname !== 'old.reddit.com' && /(^|\.)reddit\.com$/.test(url.hostname),
 		rewrite: (url) => {
-			url.hostname = 'eddrit.com';
+			url.hostname = 'redlib.hbubli.cc';
 		},
 		// Same Anubis gate as Nitter.
 		fetchAs: 'curl',
