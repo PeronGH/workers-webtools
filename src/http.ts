@@ -43,7 +43,9 @@ const socketFetch = createFetcher({
  * `fetch` adds `CF-Worker`, which alone makes Anubis challenge the request.
  * Sockets cannot reach Cloudflare's own IPs, so those fall back to `fetch`, as
  * do non-ok responses, since bot filters may reject the socket client (HTTP/1.1,
- * its own TLS handshake) with any status yet let `fetch` through.
+ * its own TLS handshake) with any status yet let `fetch` through. Requests as
+ * curl keep their non-ok responses: they are there to pass Anubis, which `fetch`
+ * would trip, burying the real status under a 200 challenge page.
  */
 export const directFetch: typeof fetch = async (input, init) => {
 	let response: Response;
@@ -52,7 +54,7 @@ export const directFetch: typeof fetch = async (input, init) => {
 	} catch {
 		return fetch(input, init);
 	}
-	if (response.ok) return response;
+	if (response.ok || init?.headers === CURL_HEADERS) return response;
 	await response.body?.cancel();
 	return fetch(input, init);
 };

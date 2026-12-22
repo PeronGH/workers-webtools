@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { BROWSER_HEADERS, CURL_HEADERS, fetchPage, type Page, renderHtml } from './http';
-import { cleanHtml, tidyMarkdown } from './markdown';
+import { type CleanedHtml, cleanHtml, tidyMarkdown } from './markdown';
 import { rewriteUrl } from './rewrite';
 
 /**
@@ -63,7 +63,8 @@ async function toMarkdown(url: string, document: MarkdownDocument, conversionOpt
  * URL the agent asked for, so they resolve back to the same place whatever
  * redirects or rewrites happened in between.
  */
-async function htmlToMarkdown(html: string, url: string, target: string): Promise<string> {
+async function htmlToMarkdown({ html, anubisChallenge }: CleanedHtml, url: string, target: string): Promise<string> {
+	if (anubisChallenge) throw new Error(`Cannot fetch ${url}: blocked by Anubis bot protection`);
 	const blob = new Blob([html], { type: 'text/html' });
 	return tidyMarkdown(await toMarkdown(url, { name: 'page.html', blob }, { html: { hostname: url } }), target);
 }
@@ -85,15 +86,16 @@ function redirectNote(fetched: string, served: string): string {
 
 /** Fetch a URL and return web pages and PDFs as Markdown, other text as is, and images as bytes. */
 export async function fetchContent(target: string, render: boolean, signal: AbortSignal): Promise<FetchedContent> {
-	const { url, fetchAs = render ? 'renderer' : 'default' } = rewriteUrl(target);
+	const rewritten = rewriteUrl(target);
 	const deadline = AbortSignal.any([AbortSignal.timeout(FETCH_TIMEOUT_MS), signal]);
 
-	if (fetchAs === 'renderer') {
-		const { html } = await cleanHtml(await renderHtml(url, deadline));
-		return { type: 'text', text: await htmlToMarkdown(html, url, target) };
+	if (render && !rewritten) {
+		const cleaned = await cleanHtml(await renderHtml(target, deadline));
+		return { type: 'text', text: await htmlToMarkdown(cleaned, target, target) };
 	}
 
-	let page = await fetchPage(url, fetchAs === 'curl' ? CURL_HEADERS : BROWSER_HEADERS, deadline);
+	const { url, headers } = rewritten ?? { url: target, headers: BROWSER_HEADERS };
+	let page = await fetchPage(url, headers, deadline);
 	if (isPdf(page)) {
 		return { type: 'text', text: redirectNote(url, page.url) + (await pdfToMarkdown(page.body, page.url)) };
 	}
@@ -101,9 +103,9 @@ export async function fetchContent(target: string, render: boolean, signal: Abor
 
 	let cleaned = await cleanHtml(page.body);
 	// Anubis only challenges browser-like clients; refetch as curl to slip past.
-	if (fetchAs === 'default' && cleaned.anubisChallenge) {
+	if (cleaned.anubisChallenge && headers !== CURL_HEADERS) {
 		page = await fetchPage(url, CURL_HEADERS, deadline);
 		cleaned = await cleanHtml(page.body);
 	}
-	return { type: 'text', text: redirectNote(url, page.url) + (await htmlToMarkdown(cleaned.html, page.url, target)) };
+	return { type: 'text', text: redirectNote(url, page.url) + (await htmlToMarkdown(cleaned, page.url, target)) };
 }
