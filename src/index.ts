@@ -26,7 +26,7 @@ function createServer() {
 				query: z
 					.string()
 					.describe(
-						'A few words or a short question about one thing. Supports "exact phrase", OR, -word, site:example.com, -site:example.com, filetype:pdf, and after:YYYY-MM-DD / before:YYYY-MM-DD; use after: for recent topics.',
+						'Up to 5 words or a short question, with at most one rare name or exact value (function, library, IP range, error code). Supports "exact phrase", OR, -word, site:example.com, -site:example.com, filetype:pdf, and after:YYYY-MM-DD / before:YYYY-MM-DD; use after: for recent topics.',
 					),
 				pages: z
 					.number()
@@ -40,7 +40,10 @@ function createServer() {
 		},
 		async ({ query, pages }, ctx) => {
 			const results = await search(query, pages, ctx.mcpReq.signal);
-			const text = results.length === 0 ? `No results found for: ${query}` : formatSearchResults(results);
+			const text =
+				results.length === 0
+					? `No results found for: ${query}\nPages must match every term. Retry with fewer terms, one topic per search.`
+					: formatSearchResults(results);
 			return { content: [{ type: 'text', text }] };
 		},
 	);
