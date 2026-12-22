@@ -20,9 +20,14 @@ function createServer() {
 		'web_search',
 		{
 			title: 'Web Search',
-			description: 'Search the web. Returns a numbered Markdown list of results with title, URL, and snippet.',
+			description:
+				'Search the web. Returns a numbered Markdown list of results with title, URL, and snippet. Pages must match every term, so each extra term loses relevant results and long queries return nothing. To verify several claims, run a separate search for each.',
 			inputSchema: {
-				query: z.string().describe('The search query'),
+				query: z
+					.string()
+					.describe(
+						'A few words or a short question about one thing. Supports "exact phrase", OR, -word, site:example.com, -site:example.com, filetype:pdf, and after:YYYY-MM-DD / before:YYYY-MM-DD; use after: for recent topics.',
+					),
 				pages: z
 					.number()
 					.int()
