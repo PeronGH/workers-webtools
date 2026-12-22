@@ -1,4 +1,5 @@
 import { BROWSER_HEADERS, CURL_HEADERS } from './http';
+import { X_HOSTS } from './x';
 
 // Some sites serve JavaScript shells or block plain fetches but expose clean
 // content at a sibling URL.
@@ -21,7 +22,8 @@ const URL_REWRITES: readonly UrlRewrite[] = [
 		},
 	},
 	{
-		matches: (url) => ['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com'].includes(url.hostname),
+		// Posts never get here: `fetchXPost` serves them.
+		matches: (url) => X_HOSTS.includes(url.hostname),
 		rewrite: (url) => {
 			url.hostname = 'xcopy.uk';
 		},

@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { BROWSER_HEADERS, CURL_HEADERS, fetchPage, type Page, renderHtml } from './http';
 import { type CleanedHtml, cleanHtml, tidyMarkdown } from './markdown';
 import { rewriteUrl } from './rewrite';
+import { fetchXPost, xPostId } from './x';
 
 /**
  * What a fetch returns: text is Markdown for web pages and PDFs and the body
@@ -86,9 +87,12 @@ function redirectNote(fetched: string, served: string): string {
 
 /** Fetch a URL and return web pages and PDFs as Markdown, other text as is, and images as bytes. */
 export async function fetchContent(target: string, render: boolean, signal: AbortSignal): Promise<FetchedContent> {
-	const rewritten = rewriteUrl(target);
 	const deadline = AbortSignal.any([AbortSignal.timeout(FETCH_TIMEOUT_MS), signal]);
 
+	const postId = xPostId(target);
+	if (postId) return { type: 'text', text: await fetchXPost(postId, deadline) };
+
+	const rewritten = rewriteUrl(target);
 	if (render && !rewritten) {
 		const cleaned = await cleanHtml(await renderHtml(target, deadline));
 		return { type: 'text', text: await htmlToMarkdown(cleaned, target, target) };
