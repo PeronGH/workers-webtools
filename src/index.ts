@@ -26,7 +26,7 @@ function createServer() {
 				query: z
 					.string()
 					.describe(
-						'Up to 5 words or a short question, with at most one rare name or exact value (function, library, IP range, error code). Supports "exact phrase", OR, -word, site:example.com, -site:example.com, filetype:pdf, and after:YYYY-MM-DD / before:YYYY-MM-DD; use after: for recent topics.',
+						'Up to 5 words or a short question, with at most one rare or very specific term. Supports "exact phrase", OR, -word, site:example.com, -site:example.com, filetype:pdf, and after:YYYY-MM-DD / before:YYYY-MM-DD; use after: for recent topics.',
 					),
 				pages: z
 					.number()
